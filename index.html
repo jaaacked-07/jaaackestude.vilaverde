@@ -2142,12 +2142,18 @@ function simEscolher(g,n){
   return L.sort(()=>Math.random()-.5).map(c=>c.id);
 }
 const simAndL=()=>Object.values(S.simAnd||{}).filter(x=>x&&x.ids&&!S.simAndDel[x.id]).sort((a,b)=>(b.u||0)-(a.u||0));
+/* modo do simulado: estudo = marca e já vê a resposta com a explicação · prova = gabarito só no final (como na Selecting) */
+const SIMMT={estudo:'Marcou → já mostra se acertou, o comentário de cada alternativa e o porquê. A resposta fica travada.',prova:'Como na Selecting: sem correção na hora; o gabarito aparece só quando você entrega.'};
+function simModo(){ try{ return localStorage.getItem(LS+'.smodo')==='estudo'?'estudo':'prova'; }catch(e){ return 'prova'; } }
 function simuMenu(){
   const and=simAndL();
   folha(`<div class="serif" style="font-size:21px;margin-bottom:4px">Simulado estilo prova</div>
-    <p class="mute small" style="margin:0 0 12px">Como na Selecting: sem correção na hora, com cronômetro. Todo simulado feito vai sozinho para a aba Porcentagem.</p>
+    <p class="mute small" style="margin:0 0 10px">Com cronômetro. Todo simulado feito vai sozinho para a aba Porcentagem.</p>
+    <div class="seg" id="smmodo" style="margin-bottom:6px"><button data-md="estudo" class="${simModo()==='estudo'?'on':''}">📖 Modo estudo</button><button data-md="prova" class="${simModo()==='prova'?'on':''}">📝 Modo prova</button></div>
+    <p class="mute small" id="smmodot" style="margin:0 0 12px">${SIMMT[simModo()]}</p>
     ${and.length?`<button class="opi" data-sm="and"><span><b>⏸ Em andamento (${and.length})</b><br><span class="mute small">Continuar ou apagar os que você largou</span></span></button>`:''}
     ${['completo','mini','area','r2025','r2024'].filter(k=>k[0]!=='r'||simReal(k.slice(1)).length).map(k=>`<button class="opi" data-sm="${k}"><span><b>${SIMF[k].t}</b><br><span class="mute small">${SIMF[k].d}</span></span></button>`).join('')}`);
+  $('#smmodo').onclick=e=>{ const b=e.target.closest('[data-md]'); if(!b) return; try{localStorage.setItem(LS+'.smodo',b.dataset.md)}catch(x){} document.querySelectorAll('#smmodo button').forEach(x=>x.classList.toggle('on',x===b)); $('#smmodot').textContent=SIMMT[b.dataset.md]; };
   document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{ const k=b.dataset.sm; fecharFolha();
     if(k==='and') return simuAndamento(); if(k==='area') return simuArea(); simuNovo(k); });
 }
@@ -2187,7 +2193,7 @@ function simEscolherDe(pool,n){ const q=S.simq||{};
   return pool.map(c=>({c,k:(q[c.id]||0)*100+(S.srs[c.id]?10:0)-Math.min(9,pesoUERJ(c)/3)-Math.random()*8})).sort((a,b)=>a.k-b.k).slice(0,n).map(x=>x.c.id).sort(()=>Math.random()-.5); }
 function simuIds(fmt,ids,rot,dur){ if(!ids.length) return toast('Sem questões para esse simulado');
   dur=dur||Math.round(ids.length*2.4*60000); const t=Date.now();
-  simuAbrir({id:t,fmt,rot:rot||'',ids,resp:{},marc:[],i:0,rest:dur,dur,t0:t,u:t}); }
+  simuAbrir({id:t,fmt,rot:rot||'',ids,resp:{},marc:[],i:0,rest:dur,dur,t0:t,u:t,modo:simModo()}); }
 function simuNovo(fmt){
   if(fmt==='area') return simuArea();
   const F=SIMF[fmt], real=fmt[0]==='r', ids=real?simReal(fmt.slice(1)).map(c=>c.id):SIM_ORD.flatMap(x=>simEscolher(x,F.n));
@@ -2221,12 +2227,27 @@ function simuQ(){
   $('#smw').innerHTML=`<div class="tag">Questão ${SIMU.i+1} de ${SIMU.ids.length} · ${esc(GN[grupoDe(c)]||c.area)}${c.prova?' · '+provaTag(c):''}${SIMU.marc.includes(id)?' · ⚑ marcada':''}</div><div class="hlz" data-hl="sq:${id}">${frenteHTML(c)}</div>
     <div class="opts">${c.opcoes.map((o,i)=>`<button class="opt ${esc0===i?'sel':''} ${(SIMU.risc||{})[id+'_'+i]?'risc':''}" data-i="${i}"><span class="k">${'ABCDE'[i]}</span><span class="ot"><span class="tx0">${esc(o)}</span></span>${RISCA}</button>`).join('')}</div>`;
   $('#smb').scrollTop=0; aplicarZonas();
+  if(SIMU.modo==='estudo'&&esc0!=null){ simuCorrigeAqui(c,esc0); return simuNavQ(id); }
   /* responder/riscar só troca as classes: a tela fica onde está */
   const pinta=()=>{ document.querySelectorAll('#smw .opt').forEach(b=>{ const i=+b.dataset.i; b.classList.toggle('sel',SIMU.resp[id]===i); b.classList.toggle('risc',!!(SIMU.risc||{})[id+'_'+i]); });
     $('#smp').style.width=(Object.keys(SIMU.resp).length/SIMU.ids.length*100)+'%'; };
   document.querySelectorAll('#smw .opt').forEach(b=>b.onclick=e=>{ const i=+b.dataset.i;
     if(e.target.closest('.rk')){ e.stopPropagation(); SIMU.risc=SIMU.risc||{}; const k=id+'_'+i; SIMU.risc[k]=!SIMU.risc[k]; if(SIMU.risc[k]&&SIMU.resp[id]===i) delete SIMU.resp[id]; return pinta(); }
+    if(SIMU.modo==='estudo'){ SIMU.resp[id]=i; vib(i===c.certa?8:[10,40,10]); simuSalvar(); simuCorrigeAqui(c,i); $('#smp').style.width=(Object.keys(SIMU.resp).length/SIMU.ids.length*100)+'%'; return; }
     if(SIMU.resp[id]===i) delete SIMU.resp[id]; else SIMU.resp[id]=i; vib(8); pinta(); });
+  simuNavQ(id);
+}
+/* modo estudo: correção logo depois de marcar (alternativas pintadas, comentário de cada uma e o porquê); a resposta trava */
+function simuCorrigeAqui(c,m){
+  const errou=m!==c.certa;
+  document.querySelectorAll('#smw .opt').forEach(b=>{ const i=+b.dataset.i; b.disabled=true; b.classList.remove('sel','risc'); b.classList.toggle('ok',i===c.certa); b.classList.toggle('bad',i===m&&errou);
+    const rk=b.querySelector('.rk'); if(rk) rk.remove();
+    if(!(errou&&(i===m||i===c.certa))){ const cm=(c.comentarios||[])[i]; if(cm&&!b.querySelector('.c')) b.querySelector('.ot').insertAdjacentHTML('beforeend',`<span class="c">${inlBr(cm)}</span>`); } });
+  const tg=$('#smw .tag'); if(tg&&!/✅|❌/.test(tg.textContent)) tg.textContent+=errou?' · ❌ errou':' · ✅ acertou';
+  $('#smw .opts').insertAdjacentHTML('afterend',`<div class="smest">${errou?simPorque(c,m):macHTML(c)}<div class="ans">${racCard(c)}${ctxHTML(c)}</div></div>`);
+  aplicarZonas&&aplicarZonas();
+}
+function simuNavQ(id){
   $('#smf').classList.toggle('on',SIMU.marc.includes(id)); $('#sma').disabled=SIMU.i===0;
   SIMU.max=Math.max(SIMU.max||0,SIMU.i); $('#smn').disabled=SIMU.i>=SIMU.ids.length-1; $('#smn').textContent=SIMU.i>=SIMU.ids.length-1?'Última questão':'Próximo →';
   if(SIMU.i<SIMU.max) $('#smw').insertAdjacentHTML('beforeend',`<button class="crb" id="smvolta" style="margin-top:14px">⏩ Voltar para a questão ${SIMU.max+1} (onde você estava)</button>`);
