@@ -158,6 +158,24 @@ select.srch{appearance:auto}
 .smand{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}.smand .smi{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.crb.del{color:var(--bad);background:var(--bad-soft)}
 .sar0,.sar1,.sar2{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.sar1{padding-left:22px}.sar2{padding-left:44px;font-size:14px}.sar0 .snm{font-weight:600}
 .snm{flex:1;cursor:pointer}.sck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;cursor:pointer}.sck.on{background:var(--wine);border-color:var(--wine)}
+.smcf{background:var(--bg2,var(--card));border:1px solid var(--line);border-radius:16px;padding:12px 12px 14px;margin:10px 0}
+.smct{font-weight:700;font-size:15px;color:var(--wine);margin-bottom:2px}
+.smcf .tm{margin:12px 0 6px;font-weight:600}
+.smnq{display:flex;gap:8px;align-items:center}.smnq input{width:84px;flex:none;padding:10px;border:1px solid var(--line);border-radius:12px;font:600 16px Inter,system-ui,sans-serif;text-align:center;background:var(--card);color:var(--ink)}.smnq .seg{flex:1;margin:0}
+.smbt{display:flex;gap:8px}.smbt .btn{flex:1}
+.smrl{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.smrl b{flex:1;font-weight:600}
+#printarea{display:none}
+@media print{
+  body>*:not(#printarea){display:none!important}
+  #printarea{display:block;color:#000;background:#fff;font:11.5pt/1.45 Georgia,serif}
+  #printarea h1{font-size:17pt;margin:0 0 2pt}#printarea .pmeta{font-size:9pt;color:#555;margin-bottom:12pt}
+  #printarea .pq{break-inside:avoid;margin:0 0 12pt}#printarea .pqn{font:700 9pt Arial,sans-serif;color:#555;text-transform:uppercase;letter-spacing:.03em}
+  #printarea .pqe{margin:2pt 0 4pt}#printarea .pqo{list-style:none;padding:0;margin:0}#printarea .pqo li{margin:2pt 0 2pt 8pt}
+  #printarea figure{margin:6pt 0;break-inside:avoid}#printarea img{max-width:100%;max-height:9cm}#printarea figcaption{font-size:8pt;color:#555}
+  #printarea .pgab{break-before:page;font:8.5pt/1.35 Arial,sans-serif}#printarea h2{font:700 13pt Georgia,serif;margin:0 0 6pt}
+  #printarea .pgg{display:flex;flex-wrap:wrap;gap:2pt 10pt;margin:0 0 10pt;font-weight:700}
+  #printarea .pg{break-inside:avoid;margin:0 0 6pt;padding-bottom:5pt;border-bottom:.5pt solid #ccc}#printarea .pg img{max-height:6cm}
+}
 .smmd{font-size:12px;font-weight:600;padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--wine);margin-right:6px;white-space:nowrap}
 .smtm{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);min-width:52px;text-align:right}.smtm.pouco{color:var(--bad)}
 .smgr{font-size:12.5px;font-weight:600;color:var(--wine);background:var(--wine-soft);border-radius:9px;padding:6px 9px}
@@ -2131,7 +2149,7 @@ function croEditar(d,i){
 }
 
 /* ===== Simulado estilo prova (Selecting): 3 formatos, sem correção na hora, cronômetro, resultado por área ===== */
-const SIMF={completo:{t:'Completo',n:20,min:240,d:'100 questões · 4 h'},mini:{t:'Mini',n:5,min:60,d:'25 questões · 1 h'},area:{t:'Montar simulado',n:20,min:48,d:'Você escolhe áreas, matérias ou baralhos e a quantidade de questões'},r2025:{t:'Prova real 2025',min:240,d:'As 100 questões da Vila Verde JF 2025, na ordem original · 4 h'},r2024:{t:'Prova real 2024',min:240,d:'As 100 questões da Vila Verde JF 2024, na ordem original · 4 h'}};
+const SIMF={completo:{t:'Completo',n:20,min:240,d:'100 questões · 4 h'},mini:{t:'Mini',n:5,min:60,d:'25 questões · 1 h'},area:{t:'Montar simulado',n:20,min:48,d:'Você escolhe áreas, matérias ou baralhos e a quantidade de questões'},r2025:{t:'Prova real 2025',min:240,d:'As 100 questões da Vila Verde JF 2025, na ordem original · 4 h'},r2024:{t:'Prova real 2024',min:240,d:'As 100 questões da Vila Verde JF 2024, na ordem original · 4 h'},livre:{t:'Simulado',n:5,min:12,d:''},reais:{t:'Questões reais',n:5,min:12,d:''}};
 const SIM_ORD=['CM','CIR','GO','PED','PREV'];
 let SIMU=null, SIMTK=null;
 const simReal=a=>CARDS.filter(c=>c.real&&String(c.prova||'').includes(a+' ·')).sort((x,y)=>(+String(x.prova).split('Q')[1])-(+String(y.prova).split('Q')[1]));
@@ -2146,17 +2164,94 @@ const simAndL=()=>Object.values(S.simAnd||{}).filter(x=>x&&x.ids&&!S.simAndDel[x
 /* modo do simulado: estudo = marca e já vê a resposta com a explicação · prova = gabarito só no final (como na Selecting) */
 const SIMMT={estudo:'Marcou → já mostra se acertou, o comentário de cada alternativa e o porquê. A resposta fica travada.',prova:'Como na Selecting: sem correção na hora; o gabarito aparece só quando você entrega.'};
 function simModo(){ if(S.smodo) return S.smodo; try{ return localStorage.getItem(LS+'.smodo')==='estudo'?'estudo':'prova'; }catch(e){ return 'prova'; } }
-function simuMenu(){
-  const and=simAndL();
-  folha(`<div class="serif" style="font-size:21px;margin-bottom:4px">Simulado estilo prova</div>
+/* Novo simulado: tudo numa tela — origem (todas × só reais), conteúdo (5 áreas por igual × escolher), nº livre, modo, começar/imprimir */
+let SMC={orig:'todas',cont:'eq',n:25};
+function simuMenu(abrirEsc){
+  if(abrirEsc) SMC.cont='esc';
+  const and=simAndL(), reaisAno=['2025','2024'].filter(a=>simReal(a).length);
+  folha(`<div class="serif" style="font-size:21px;margin-bottom:2px">Simulado estilo prova</div>
     <p class="mute small" style="margin:0 0 10px">Com cronômetro. Todo simulado feito vai sozinho para a aba Porcentagem.</p>
-    <div class="seg" id="smmodo" style="margin-bottom:6px"><button data-md="estudo" class="${simModo()==='estudo'?'on':''}">📖 Modo estudo</button><button data-md="prova" class="${simModo()==='prova'?'on':''}">📝 Modo prova</button></div>
-    <p class="mute small" id="smmodot" style="margin:0 0 12px">${SIMMT[simModo()]}</p>
-    ${and.length?`<button class="opi" data-sm="and"><span><b>⏸ Em andamento (${and.length})</b><br><span class="mute small">Continuar ou apagar os que você largou</span></span></button>`:''}
-    ${['completo','mini','area','r2025','r2024'].filter(k=>k[0]!=='r'||simReal(k.slice(1)).length).map(k=>`<button class="opi" data-sm="${k}"><span><b>${SIMF[k].t}</b><br><span class="mute small">${SIMF[k].d}</span></span></button>`).join('')}`);
-  $('#smmodo').onclick=e=>{ const b=e.target.closest('[data-md]'); if(!b) return; S.smodo=b.dataset.md; saveLocal(); try{localStorage.setItem(LS+'.smodo',b.dataset.md)}catch(x){} document.querySelectorAll('#smmodo button').forEach(x=>x.classList.toggle('on',x===b)); $('#smmodot').textContent=SIMMT[b.dataset.md]; };
-  document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{ const k=b.dataset.sm; fecharFolha();
-    if(k==='and') return simuAndamento(); if(k==='area') return simuArea(); simuNovo(k); });
+    ${and.length?`<button class="opi" data-sm="and" style="margin-bottom:6px"><span><b>⏸ Em andamento (${and.length})</b><br><span class="mute small">Continuar, imprimir ou apagar os que você largou</span></span></button>`:''}
+    <div class="smcf">
+      <div class="smct">Novo simulado</div>
+      <div class="tm">Questões</div>
+      <div class="seg" id="smor"><button data-v="todas">Todas do app</button><button data-v="reais">Só as que caíram na prova</button></div>
+      <div class="tm">Conteúdo</div>
+      <div class="seg" id="smco"><button data-v="eq">5 áreas por igual</button><button data-v="esc">Escolher áreas</button></div>
+      <div id="smesc"></div>
+      <div class="tm">Número de questões</div>
+      <div class="smnq"><input id="smnn" type="number" inputmode="numeric" min="1" step="1"><div class="seg" id="smnc">${[10,25,50,100].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div></div>
+      <div class="mute small" id="smdisp" style="margin:2px 0 8px"></div>
+      <div class="tm">Modo</div>
+      <div class="seg" id="smmodo"><button data-md="estudo">📖 Estudo</button><button data-md="prova">📝 Prova</button></div>
+      <p class="mute small" id="smmodot" style="margin:0 0 12px"></p>
+      <div class="smbt"><button class="btn" id="smgo">Começar</button><button class="btn ghost" id="smpr">🖨 Imprimir</button></div>
+    </div>
+    ${reaisAno.length?`<div class="smcf"><div class="smct">Provas reais completas</div><p class="mute small" style="margin:0 0 6px">As 100 questões na ordem original · 4 h</p>
+      ${reaisAno.map(a=>`<div class="smrl"><b>Vila Verde JF ${a}</b><button class="crb" data-sm="r${a}">Fazer</button><button class="crb" data-smp="r${a}">🖨</button></div>`).join('')}</div>`:''}`);
+  const on=(sel,v,at)=>document.querySelectorAll(sel+' button').forEach(x=>x.classList.toggle('on',x.dataset[at]===String(v)));
+  const pool=()=>simPoolCfg();
+  const upd=()=>{ on('#smor',SMC.orig,'v'); on('#smco',SMC.cont,'v'); on('#smnc',SMC.n,'n'); const md=simModo(); on('#smmodo',md,'md'); $('#smmodot').textContent=SIMMT[md];
+    const P=pool(), max=P.length; $('#smnn').max=max; if(document.activeElement!==$('#smnn')) $('#smnn').value=SMC.n;
+    $('#smdisp').textContent=`${max} questões disponíveis nessa seleção · ⏱ ${simMin(Math.min(SMC.n,max))}`+(SMC.n>max?` · serão usadas só ${max}`:'');
+    if(SMC.cont==='esc') simArvore($('#smesc'),upd); else $('#smesc').innerHTML=''; };
+  $('#smor').onclick=e=>{ const b=e.target.closest('[data-v]'); if(b){ SMC.orig=b.dataset.v; upd(); } };
+  $('#smco').onclick=e=>{ const b=e.target.closest('[data-v]'); if(b){ SMC.cont=b.dataset.v; upd(); } };
+  $('#smnc').onclick=e=>{ const b=e.target.closest('[data-n]'); if(b){ SMC.n=+b.dataset.n; upd(); } };
+  $('#smnn').oninput=e=>{ const n=parseInt(e.target.value,10); if(n>0){ SMC.n=n; upd(); } };
+  $('#smmodo').onclick=e=>{ const b=e.target.closest('[data-md]'); if(!b) return; S.smodo=b.dataset.md; saveLocal(); try{localStorage.setItem(LS+'.smodo',b.dataset.md)}catch(x){} upd(); };
+  $('#smgo').onclick=()=>{ const r=simMontar(); if(!r) return; fecharFolha(); simuIds(r.fmt,r.ids,r.rot); };
+  $('#smpr').onclick=()=>{ const r=simMontar(); if(!r) return; simuImprimir(r.ids,(SIMF[r.fmt]||{}).t+(r.rot?' · '+r.rot:'')); };
+  document.querySelectorAll('[data-sm]').forEach(b=>b.onclick=()=>{ const k=b.dataset.sm; fecharFolha(); if(k==='and') return simuAndamento(); simuNovo(k); });
+  document.querySelectorAll('[data-smp]').forEach(b=>b.onclick=()=>{ const a=b.dataset.smp.slice(1); simuImprimir(simReal(a).map(c=>c.id),'Prova real Vila Verde JF '+a); });
+  upd();
+}
+const simMin=n=>{ const m=Math.round(n*2.4); return m>=60?Math.floor(m/60)+' h'+(m%60?' '+(m%60)+' min':''):m+' min'; };
+const simQ0=()=>CARDS.filter(c=>c.tipo==='quiz'&&c.opcoes&&c.opcoes.length>=2&&(SMC.orig!=='reais'||c.real));
+function simPoolCfg(){ const Q=simQ0(), sel=SMC.cont==='esc'?[...SAR_SEL]:[];
+  return !sel.length?Q:Q.filter(c=>sel.some(k=>k==='g:'+grupoDe(c)||k==='t:'+c.area+'|'+c.tema||k==='s:'+c.area+'|'+c.tema+'|'+c.sub)); }
+function simMontar(){
+  const P=simPoolCfg(), n=Math.min(SMC.n,P.length); if(!n){ toast('Sem questões nessa seleção'); return null; }
+  const sel=SMC.cont==='esc'?[...SAR_SEL]:[], reais=SMC.orig==='reais';
+  let ids;
+  if(!sel.length&&SMC.cont==='eq'){ /* 5 áreas por igual (como a prova), na ordem CM → CIR → GO → PED → PREV */
+    const base=Math.floor(n/5); let resto=n-base*5; const usados=new Set(); ids=[];
+    SIM_ORD.forEach(g=>{ const k=base+(resto>0?1:0); if(resto>0) resto--; const L=simEscolherDe(P.filter(c=>grupoDe(c)===g),k); L.forEach(i=>usados.add(i)); ids.push(...L); });
+    if(ids.length<n) ids.push(...simEscolherDe(P.filter(c=>!usados.has(c.id)),n-ids.length));
+  } else ids=simEscolherDe(P,n);
+  const nm=sel.map(k=>k[0]==='g'?GN[k.slice(2)]:k.split('|').pop());
+  const rot=(nm.length?(nm.length>2?nm.slice(0,2).join(', ')+'…':nm.join(', ')):SMC.cont==='eq'?'5 áreas':'Todas as áreas');
+  const fmt=reais?'reais':sel.length||SMC.cont==='esc'?'area':n===100?'completo':n===25?'mini':'livre';
+  return {ids,fmt,rot:fmt==='completo'||fmt==='mini'?'':rot};
+}
+/* árvore de áreas → matérias → baralhos (✓ marca; toque no nome abre) */
+let SAR_SEL=new Set(), SAR_AB=new Set();
+function simArvore(box,onChange){
+  const T={}; simQ0().forEach(c=>{ const g=grupoDe(c), tk=c.area+'|'+c.tema; ((T[g]=T[g]||{})[tk]=T[g][tk]||new Set()).add(c.sub); });
+  const ck=k=>`<span class="sck ${SAR_SEL.has(k)?'on':''}" data-sk="${esc(k)}" role="button">${SAR_SEL.has(k)?'✓':''}</span>`;
+  box.innerHTML=`<p class="mute small" style="margin:2px 0 6px">Sem marcar nada = todas. ✓ = inclui. Toque no nome para abrir.</p><div id="sar">`+SIM_ORD.filter(g=>T[g]).map(g=>{ const kg='g:'+g, og=SAR_AB.has(kg);
+    return `<div class="sar0">${ck(kg)}<span class="snm" data-sx="${kg}">${og?'▾':'▸'} ${esc(GN[g])}</span></div>`+(og?Object.keys(T[g]).sort((a,b)=>abc(a.split('|')[1],b.split('|')[1])).map(tk=>{ const kt='t:'+tk, ot=SAR_AB.has(kt), [ar,tm]=tk.split('|');
+      return `<div class="sar1">${ck(kt)}<span class="snm" data-sx="${esc(kt)}">${ot?'▾':'▸'} ${g==='GO'?esc(ar)+' › ':''}${esc(tm)}</span></div>`+(ot?[...T[g][tk]].sort(abc).map(sb=>`<div class="sar2">${ck('s:'+tk+'|'+sb)}<span class="snm" data-sk2="${esc('s:'+tk+'|'+sb)}">${esc(sb)}</span></div>`).join(''):''); }).join(''):''); }).join('')+'</div>';
+  box.querySelector('#sar').onclick=e=>{ const x=e.target.closest('[data-sx]'); if(x){ const k=x.dataset.sx; SAR_AB.has(k)?SAR_AB.delete(k):SAR_AB.add(k); return onChange(); }
+    const c=e.target.closest('[data-sk],[data-sk2]'); if(c){ const k=c.dataset.sk||c.dataset.sk2; SAR_SEL.has(k)?SAR_SEL.delete(k):SAR_SEL.add(k); onChange(); } };
+}
+function simuArea(){ simuMenu(true); }
+/* Imprimir: questões primeiro; nas folhas finais o gabarito (letra + explicação direta), letra menor; fotos incluídas */
+async function simuImprimir(ids,titulo){
+  const L=ids.map(i=>BYID[i]).filter(Boolean); if(!L.length) return toast('Sem questões para imprimir');
+  const imgs=v=>[].concat(v||[]).filter(x=>x&&x.tipo==='img'&&x.src).map(x=>`<figure><img src="${esc(imgSrc(x.src))}" alt="">${x.legenda?`<figcaption>${esc(x.legenda)}</figcaption>`:''}</figure>`).join('');
+  const limpa=s=>String(s||'').split('\n').filter(l=>!/^\s*-\s*(Marcada por.*)?$/.test(l)).join('\n');
+  const qs=L.map((c,k)=>`<div class="pq"><div class="pqn">Questão ${k+1}${c.prova?' · '+esc(provaTag(c).replace('📄 ','')):''}</div><div class="pqe">${inlBr(afirmFmt(c))}</div>${imgs(c.fvis)}
+    <ol class="pqo">${c.opcoes.map((o,i)=>`<li><b>${'ABCDE'[i]})</b> ${esc(o)}</li>`).join('')}</ol></div>`).join('');
+  const gb=L.map((c,k)=>`<div class="pg"><b>${k+1} — ${'ABCDE'[c.certa]}</b> ${inlBr(limpa((c.comentarios||[])[c.certa]||'')).replace(/<strong>Correta[^<]*<\/strong>\s*/,'')}${imgs(c.visual)}</div>`).join('');
+  let pa=$('#printarea'); if(pa) pa.remove(); pa=document.createElement('div'); pa.id='printarea';
+  pa.innerHTML=`<h1>${esc(titulo||'Simulado')}</h1><div class="pmeta">${L.length} questões · ⏱ ${simMin(L.length)} · Vila Verde Cards</div>${qs}
+    <div class="pgab"><h2>Gabarito comentado</h2><div class="pgg">${L.map((c,k)=>`<span>${k+1}-${'ABCDE'[c.certa]}</span>`).join('')}</div>${gb}</div>`;
+  document.body.appendChild(pa); toast('Preparando a impressão…');
+  await Promise.all([...pa.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{ im.onload=im.onerror=r; setTimeout(r,8000); })));
+  pa.querySelectorAll('img').forEach(im=>{ if(!im.naturalWidth) im.closest('figure').remove(); });
+  const fim=()=>{ pa.remove(); removeEventListener('afterprint',fim); }; addEventListener('afterprint',fim);
+  window.print();
 }
 let SIMREV={};
 const provaTag=c=>{ const m=String(c.prova||'').match(/(\d{4}).*?(Q\d+)/); return m?`📄 caiu na prova ${m[1]} · ${m[2]}`:'📄 caiu na prova'; };
@@ -2166,29 +2261,10 @@ function simuAndamento(){
   const dt=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
   folha(`<div class="serif" style="font-size:21px;margin-bottom:10px">Em andamento · ${L.length}</div>
     ${L.map(x=>`<div class="smand"><div class="smi"><b>${esc(simRot(x))}</b><span class="mute small">Começou ${dt(x.t0||x.u)} · ${Object.keys(x.resp||{}).length}/${x.ids.length} respondidas · ${Math.round((x.rest||0)/60000)} min restantes</span></div>
-      <button class="crb" data-ac="${x.id}">Continuar</button><button class="crb del" data-ap="${x.id}">Apagar</button></div>`).join('')}`);
+      <button class="crb" data-ac="${x.id}">Continuar</button><button class="crb" data-apr="${x.id}" title="Imprimir">🖨</button><button class="crb del" data-ap="${x.id}">Apagar</button></div>`).join('')}`);
+  document.querySelectorAll('[data-apr]').forEach(b=>b.onclick=()=>{ const x=S.simAnd[b.dataset.apr]; if(x) simuImprimir(x.ids,simRot(x)); });
   document.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{ const x=S.simAnd[b.dataset.ac]; fecharFolha(); if(x) simuAbrir(x); });
   document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{ const k=b.dataset.ap; if(!(await confirmar('Apagar este simulado em andamento? As respostas dele serão perdidas.','Apagar'))) return simuAndamento(); const xa=S.simAnd[k]; if(xa) simLimparMarcas(xa.ids); delete S.simAnd[k]; S.simAndDel[k]=1; save(); simuAndamento(); });
-}
-/* Por área: ✓ na grande área = área inteira; toque no nome = abre matérias → baralhos para escolher */
-let SAR_SEL=new Set(), SAR_AB=new Set(), SAR_N=20;
-function simuArea(){
-  folha(`<div class="serif" style="font-size:21px;margin-bottom:4px">Montar simulado</div><p class="mute small" style="margin:0 0 10px">Sem marcar nada = questões de todas as áreas. ✓ na grande área = área inteira. Toque no nome para escolher matérias ou baralhos.</p><div id="sar"></div><div class="tm" style="margin-top:14px">Quantas questões (sorteadas)</div><div class="seg" id="sarn">${[10,20,30,50,100].map(n=>`<button data-n="${n}" class="${n===SAR_N?'on':''}">${n}</button>`).join('')}</div><button class="btn" id="sarok" style="margin-top:10px">Começar</button>`);
-  $('#sarn').onclick=e=>{ const b=e.target.closest('[data-n]'); if(!b) return; SAR_N=+b.dataset.n; document.querySelectorAll('#sarn button').forEach(x=>x.classList.toggle('on',x===b)); };
-  const Q=CARDS.filter(c=>c.tipo==='quiz'&&c.opcoes&&c.opcoes.length>=2), T={};
-  Q.forEach(c=>{ const g=grupoDe(c), tk=c.area+'|'+c.tema; ((T[g]=T[g]||{})[tk]=T[g][tk]||new Set()).add(c.sub); });
-  const ck=k=>`<span class="sck ${SAR_SEL.has(k)?'on':''}" data-sk="${esc(k)}" role="button">${SAR_SEL.has(k)?'✓':''}</span>`;
-  const draw=()=>{ $('#sar').innerHTML=SIM_ORD.filter(g=>T[g]).map(g=>{ const kg='g:'+g, og=SAR_AB.has(kg);
-    return `<div class="sar0">${ck(kg)}<span class="snm" data-sx="${kg}">${og?'▾':'▸'} ${esc(GN[g])}</span></div>`+(og?Object.keys(T[g]).sort((a,b)=>abc(a.split('|')[1],b.split('|')[1])).map(tk=>{ const kt='t:'+tk, ot=SAR_AB.has(kt), [ar,tm]=tk.split('|');
-      return `<div class="sar1">${ck(kt)}<span class="snm" data-sx="${esc(kt)}">${ot?'▾':'▸'} ${g==='GO'?esc(ar)+' › ':''}${esc(tm)}</span></div>`+(ot?[...T[g][tk]].sort(abc).map(sb=>`<div class="sar2">${ck('s:'+tk+'|'+sb)}<span class="snm" data-sk2="${esc('s:'+tk+'|'+sb)}">${esc(sb)}</span></div>`).join(''):''); }).join(''):''); }).join(''); };
-  draw();
-  $('#sar').onclick=e=>{ const x=e.target.closest('[data-sx]'); if(x){ const k=x.dataset.sx; SAR_AB.has(k)?SAR_AB.delete(k):SAR_AB.add(k); return draw(); }
-    const c=e.target.closest('[data-sk],[data-sk2]'); if(c){ const k=c.dataset.sk||c.dataset.sk2; SAR_SEL.has(k)?SAR_SEL.delete(k):SAR_SEL.add(k); draw(); } };
-  $('#sarok').onclick=()=>{
-    const sel=[...SAR_SEL], pool=!sel.length?Q:Q.filter(c=>sel.some(k=>k==='g:'+grupoDe(c)||k==='t:'+c.area+'|'+c.tema||k==='s:'+c.area+'|'+c.tema+'|'+c.sub));
-    if(!pool.length) return toast('Sem questões nessa seleção');
-    const nm=sel.map(k=>k[0]==='g'?GN[k.slice(2)]:k.split('|').pop()), rot=!nm.length?'Todas as áreas':nm.length>2?nm.slice(0,2).join(', ')+'…':nm.join(', ');
-    fecharFolha(); simuIds('area',simEscolherDe(pool,SAR_N),rot); };
 }
 function simEscolherDe(pool,n){ const q=S.simq||{};
   return pool.map(c=>({c,k:(q[c.id]||0)*100+(S.srs[c.id]?10:0)-Math.min(9,pesoUERJ(c)/3)-Math.random()*8})).sort((a,b)=>a.k-b.k).slice(0,n).map(x=>x.c.id).sort(()=>Math.random()-.5); }
