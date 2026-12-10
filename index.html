@@ -166,15 +166,22 @@ select.srch{appearance:auto}
 .smrl{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.smrl b{flex:1;font-weight:600}
 #printarea{display:none}
 @media print{
+  @page{margin:1.6cm 1.7cm}
   body>*:not(#printarea){display:none!important}
-  #printarea{display:block;color:#000;background:#fff;font:11.5pt/1.45 Georgia,serif}
-  #printarea h1{font-size:17pt;margin:0 0 2pt}#printarea .pmeta{font-size:9pt;color:#555;margin-bottom:12pt}
-  #printarea .pq{break-inside:avoid;margin:0 0 12pt}#printarea .pqn{font:700 9pt Arial,sans-serif;color:#555;text-transform:uppercase;letter-spacing:.03em}
-  #printarea .pqe{margin:2pt 0 4pt}#printarea .pqo{list-style:none;padding:0;margin:0}#printarea .pqo li{margin:2pt 0 2pt 8pt}
-  #printarea figure{margin:6pt 0;break-inside:avoid}#printarea img{max-width:100%;max-height:9cm}#printarea figcaption{font-size:8pt;color:#555}
-  #printarea .pgab{break-before:page;font:8.5pt/1.35 Arial,sans-serif}#printarea h2{font:700 13pt Georgia,serif;margin:0 0 6pt}
-  #printarea .pgg{display:flex;flex-wrap:wrap;gap:2pt 10pt;margin:0 0 10pt;font-weight:700}
-  #printarea .pg{break-inside:avoid;margin:0 0 6pt;padding-bottom:5pt;border-bottom:.5pt solid #ccc}#printarea .pg img{max-height:6cm}
+  #printarea,#printarea *{font-family:Arial,Helvetica,sans-serif!important}
+  #printarea{display:block;color:#111;background:#fff;font-size:11pt;line-height:1.5}
+  #printarea h1{font-size:16pt;font-weight:700;margin:0 0 2pt}
+  #printarea .pmeta{font-size:9pt;color:#555;margin:0 0 14pt;padding-bottom:8pt;border-bottom:1pt solid #222}
+  #printarea .pq{break-inside:avoid;margin:0 0 22pt;padding:0 0 16pt;border-bottom:.5pt solid #bbb}
+  #printarea .pq:last-of-type{border-bottom:0}
+  #printarea .pqn{font-size:9pt;font-weight:700;color:#333;text-transform:uppercase;letter-spacing:.04em;margin:0 0 5pt}
+  #printarea .pqe{margin:0 0 10pt;text-align:justify}
+  #printarea .pqo{list-style:none;padding:0;margin:0}#printarea .pqo li{margin:0 0 6pt 10pt;padding-left:18pt;text-indent:-18pt}
+  #printarea .pqo li b{display:inline-block;width:18pt;text-indent:0}
+  #printarea figure{margin:6pt 0 10pt;break-inside:avoid}#printarea img{max-width:100%;max-height:9cm}#printarea figcaption{font-size:8pt;color:#555;margin-top:2pt}
+  #printarea .pgab{break-before:page;font-size:9pt;line-height:1.4}#printarea h2{font-size:13pt;font-weight:700;margin:0 0 8pt}
+  #printarea .pgg{display:grid;grid-template-columns:repeat(10,1fr);gap:3pt 6pt;margin:0 0 14pt;padding:0 0 10pt;border-bottom:1pt solid #222;font-weight:700}
+  #printarea .pg{break-inside:avoid;margin:0 0 9pt;padding:0 0 8pt;border-bottom:.5pt solid #ccc}#printarea .pg img{max-height:6cm}
 }
 .smmd{font-size:12px;font-weight:600;padding:5px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--wine);margin-right:6px;white-space:nowrap}
 .smtm{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink);min-width:52px;text-align:right}.smtm.pouco{color:var(--bad)}
@@ -2157,8 +2164,7 @@ const simPool=g=>CARDS.filter(c=>c.tipo==='quiz'&&c.opcoes&&c.opcoes.length>=2&&
 function simEscolher(g,n){
   const q=S.simq||{};
   /* menos usadas em simulado primeiro, depois as nunca vistas; sorteio com peso pelo que cai no Vila Verde */
-  const L=simPool(g).map(c=>({c,k:(q[c.id]||0)*100+(S.srs[c.id]?10:0)-Math.min(9,pesoUERJ(c)/3)-Math.random()*8})).sort((a,b)=>a.k-b.k).slice(0,n).map(x=>x.c);
-  return L.sort(()=>Math.random()-.5).map(c=>c.id);
+  return simEscolherDe(simPool(g),n);
 }
 const simAndL=()=>Object.values(S.simAnd||{}).filter(x=>x&&x.ids&&!S.simAndDel[x.id]).sort((a,b)=>(b.u||0)-(a.u||0));
 /* modo do simulado: estudo = marca e já vê a resposta com a explicação · prova = gabarito só no final (como na Selecting) */
@@ -2266,8 +2272,12 @@ function simuAndamento(){
   document.querySelectorAll('[data-ac]').forEach(b=>b.onclick=()=>{ const x=S.simAnd[b.dataset.ac]; fecharFolha(); if(x) simuAbrir(x); });
   document.querySelectorAll('[data-ap]').forEach(b=>b.onclick=async()=>{ const k=b.dataset.ap; if(!(await confirmar('Apagar este simulado em andamento? As respostas dele serão perdidas.','Apagar'))) return simuAndamento(); const xa=S.simAnd[k]; if(xa) simLimparMarcas(xa.ids); delete S.simAnd[k]; S.simAndDel[k]=1; save(); simuAndamento(); });
 }
+/* sorteio ponderado: dentro de cada matéria, o que mais cai no Vila Verde tem mais chance (mas ainda é aleatório);
+   questão já feita em simulado praticamente não volta — só volta se você errou muito (2+ erros) ou se acabarem as inéditas */
 function simEscolherDe(pool,n){ const q=S.simq||{};
-  return pool.map(c=>({c,k:(q[c.id]||0)*100+(S.srs[c.id]?10:0)-Math.min(9,pesoUERJ(c)/3)-Math.random()*8})).sort((a,b)=>a.k-b.k).slice(0,n).map(x=>x.c.id).sort(()=>Math.random()-.5); }
+  const w=c=>{ const s=S.srs[c.id]||{}, feita=(q[c.id]||0)>0, errosM=(s.lapses||0)>=2&&s.lr===0;
+    let x=1+Math.min(12,pesoUERJ(c))*0.6; if(feita) x*=errosM?0.5:0.004; else if(S.srs[c.id]) x*=0.6; return x; };
+  return pool.map(c=>({c,k:Math.pow(Math.random(),1/w(c))})).sort((a,b)=>b.k-a.k).slice(0,n).map(x=>x.c.id).sort(()=>Math.random()-.5); }
 function simuIds(fmt,ids,rot,dur){ if(!ids.length) return toast('Sem questões para esse simulado');
   dur=dur||Math.round(ids.length*2.4*60000); const t=Date.now();
   simuAbrir({id:t,fmt,rot:rot||'',ids,resp:{},marc:[],i:0,rest:dur,dur,t0:t,u:t,modo:simModo()}); }
@@ -2765,9 +2775,11 @@ function ioHTML(c,rev){
   return `<div class="io"><button class="ioz" aria-label="Ampliar foto" title="Ampliar">⤢</button><img src="${esc(imgSrc(c.img))}" alt="">${(c.rects||[]).map((r,i)=>`<div class="ior ${rev?'rev':'iot'}" ${rev?'':'data-iop role="button"'} style="left:${r.x}%;top:${r.y}%;width:${r.w}%;height:${r.h}%">${rev?'':i+1}</div>`).join('')}</div>`;
 }
 /* questão de afirmativas (I, II, III): cada afirmativa numa linha, como na prova */
-function afirmFmt(c){ let t=String(c.frente||''); if(c.tipo!=='quiz'||!/\sI\.\s.+\sII\.\s/.test(t)||t.includes('\n')) return t;
-  t=t.replace(/\s(I|II|III|IV|V)\.\s/g,(m,r)=>'\n**'+r+'.** ');
-  return t.replace(/\s((?:Est[áa]|Est[ãa]o|S[ãa]o|É|Assinale|Quais|Qual|Dessa forma|Desta forma|Assim|Portanto|Marque|Logo)[^\n]*)$/,'\n$1'); }
+function afirmFmt(c){ let t=String(c.frente||''); if(c.tipo!=='quiz'||t.includes('\n')) return t;
+  const rom=/\sI\.\s.+\sII\.\s/.test(t), num=/\s1\.\s.+\s2\.\s/.test(t)&&/\(V\)|verdadeir|afirma/i.test(t);
+  if(!rom&&!num) return t;
+  t=rom?t.replace(/\s(I|II|III|IV|V)\.\s/g,(m,r)=>'\n**'+r+'.** '):t.replace(/\s([1-6])\.\s(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/g,(m,r)=>'\n**'+r+'.** ');
+  return t.replace(/\s((?:Sendo|Est[áa]|Est[ãa]o|S[ãa]o|É|Assinale|Quais|Qual|Dessa forma|Desta forma|Assim|Portanto|Marque|Logo)[^\n]*)$/,'\n$1'); }
 function frenteHTML(c){
   if(c.tipo==='cloze') return `<div class="q czq" id="fq">${clozeHTML(c.texto,c.n,false)}</div>`;
   if(c.tipo==='io') return `<div id="fq"><div class="q serif">${inlBr(c.perg||'O que está oculto?')}</div>${ioHTML(c,false)}</div>`;
